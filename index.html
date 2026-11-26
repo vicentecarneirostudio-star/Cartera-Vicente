@@ -2269,9 +2269,10 @@
         Subir activo
       </button>
       <div class="currency-toggle">
-        <button class="currency-btn active" id="btnEur" onclick="setCurrency('EUR')">EUR €</button>
-        <button class="currency-btn" id="btnUsd" onclick="setCurrency('USD')">USD $</button>
+        <button class="currency-btn active" id="btnEur" onclick="setCurrency('EUR')">EUR</button>
+        <button class="currency-btn" id="btnUsd" onclick="setCurrency('USD')">USD</button>
       </div>
+      <button class="btn-theme" id="btnPrivacy" onclick="togglePrivacy()" title="Ocultar/mostrar importes" style="color:var(--text-primary)"></button>
       <button class="btn-theme" id="btnTheme" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
       <span class="last-update">Actualizado: 9 oct 2026</span>
     </div>
@@ -2324,7 +2325,7 @@
       <div class="annual-returns-header">
         <div>
           <div class="annual-returns-title">Rentabilidad</div>
-          <div class="annual-returns-sub">Aporte mensual planificado: <strong>170 €</strong> (155 € TR + 15 € BTC IBKR)</div>
+          <div class="annual-returns-sub">Aporte mensual planificado: <strong><span class="priv" data-v="170 €">170 €</span></strong> (<span class="priv" data-v="155 €">155 €</span> TR + <span class="priv" data-v="15 €">15 €</span> BTC IBKR)</div>
         </div>
         <div class="annual-tabs">
           <button class="annual-tab active" data-view="anual" onclick="switchReturnsView('anual')">Año</button>
@@ -3049,6 +3050,8 @@
        ========================================================= */
     let positions   = loadPositions();
     let currency    = 'EUR';
+    const MASK      = '****';
+    let privacy     = (() => { try { return localStorage.getItem('cartera_privacy') !== 'off'; } catch (e) { return true; } })();
     let sortField   = 'type';
     let sortAsc     = true;
     let filterState = { search: '', type: '', broker: '' };
@@ -3078,6 +3081,7 @@
       if (value === null || value === undefined) return '—';
       const multiplier = currency === 'USD' ? EUR_USD : 1;
       const sym = currency === 'EUR' ? '€' : '$';
+      if (privacy) return MASK + '\u00A0' + sym;
       const num = value * multiplier;
       return num.toLocaleString('es-ES', {
         minimumFractionDigits: decimals,
@@ -3278,7 +3282,7 @@
         const cost    = posList.reduce((s, p) => s + (p.cost    || 0), 0);
         const pnlPct  = cost > 0 ? (pnlEur / cost) * 100 : null;
         const sign    = pnlEur >= 0 ? '+' : '-';
-        const eurStr  = `${sign}${Math.abs(pnlEur).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})} €`;
+        const eurStr  = privacy ? `${MASK} €` : `${sign}${Math.abs(pnlEur).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})} €`;
         const pctStr  = pnlPct !== null
           ? `${pnlPct >= 0 ? '+' : '-'}${Math.abs(pnlPct).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})}%`
           : null;
@@ -3331,7 +3335,7 @@
           dot: 'var(--color-kraken)', bar: 'var(--color-kraken)',
           pnlText: brokerPnl('Kraken'),
           extra: () => `
-            <div class="broker-positions">BTC · ≈0,00554 BTC · Precio medio: ≈77.890 €/BTC</div>
+            <div class="broker-positions">${privacy ? 'BTC' : 'BTC · ≈0,00554 BTC · Precio medio: ≈77.890 €/BTC'}</div>
           `
         },
       ];
@@ -3900,6 +3904,33 @@
       positions.splice(idx, 1);
       savePositions();
       renderAll();
+    }
+
+    /* =========================================================
+       MODO PRIVACIDAD — oculta importes (los % siguen visibles).
+       Activo por defecto; la preferencia se guarda en este navegador.
+       ========================================================= */
+    const EYE_ON  = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+    function applyPrivacy() {
+      const btn = document.getElementById('btnPrivacy');
+      btn.innerHTML = privacy ? EYE_OFF : EYE_ON;
+      btn.title = privacy ? 'Mostrar importes' : 'Ocultar importes';
+      document.querySelectorAll('.priv').forEach(el => {
+        el.textContent = privacy ? MASK + ' €' : el.dataset.v;
+      });
+    }
+
+    function togglePrivacy() {
+      privacy = !privacy;
+      try { localStorage.setItem('cartera_privacy', privacy ? 'on' : 'off'); } catch (e) {}
+      applyPrivacy();
+      renderAll();
+      renderAnnualReturns();
+      const active = document.querySelector('.page.active');
+      if (active && active.id === 'page-horizonte') renderHorizonte();
+      if (active && active.id === 'page-proyeccion') renderProyeccion();
     }
 
     /* =========================================================
@@ -4756,7 +4787,7 @@
         dataValor.push(fvCap + fvMen);
         dataInvertido.push(capital + mensual * nm);
       }
-      const fmtK = v => (v >= 1000 ? Math.round(v/1000) + 'K €' : Math.round(v) + ' €');
+      const fmtK = v => privacy ? MASK : (v >= 1000 ? Math.round(v/1000) + 'K €' : Math.round(v) + ' €');
       const fmtKShort = v => (v >= 1000 ? Math.round(v/1000) + 'K' : Math.round(v));
       // Plugin: rejilla de puntitos sutil (mismo patrón que rentabilidad mensual)
       const proyDotGridPlugin = {
@@ -4851,7 +4882,7 @@
             },
             tooltip: {
               callbacks: {
-                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €`
+                label: ctx => `${ctx.dataset.label}: ${privacy ? MASK : ctx.parsed.y.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €`
               }
             }
           },
@@ -5247,6 +5278,7 @@
        ========================================================= */
     document.addEventListener('DOMContentLoaded', () => {
       initTheme();
+      applyPrivacy();
       renderAll();
     });
   </script>
