@@ -849,6 +849,7 @@
       justify-content: center;
       cursor: pointer;
       font-size: 16px;
+      color: var(--text-primary);
       transition: border-color 0.15s, background 0.15s;
       flex-shrink: 0;
     }
@@ -1254,6 +1255,20 @@
     .bar-result-badge.neg { background: var(--accent-red-dim);   color: var(--accent-red); }
 
     body.light .bar-pct-right { color: var(--text-secondary); }
+    body.light .bar-val-right { color: var(--text-primary); }
+
+    /* Card Resultado: badge a la derecha y más grande */
+    .bar-stat-block.result {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .bar-stat-block.result .bar-result-badge {
+      font-size: 24px;
+      padding: 8px 16px;
+      align-self: center;
+      white-space: nowrap;
+    }
 
     .bar-legend-row {
       display: flex;
@@ -2272,8 +2287,8 @@
         <button class="currency-btn active" id="btnEur" onclick="setCurrency('EUR')">EUR</button>
         <button class="currency-btn" id="btnUsd" onclick="setCurrency('USD')">USD</button>
       </div>
-      <button class="btn-theme" id="btnPrivacy" onclick="togglePrivacy()" title="Ocultar/mostrar importes" style="color:var(--text-primary)"></button>
-      <button class="btn-theme" id="btnTheme" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
+      <button class="btn-theme" id="btnPrivacy" onclick="togglePrivacy()" title="Ocultar/mostrar importes"></button>
+      <button class="btn-theme" id="btnTheme" onclick="toggleTheme()" title="Cambiar tema"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
       <span class="last-update">Actualizado: 9 oct 2026</span>
     </div>
   </nav>
@@ -2303,7 +2318,7 @@
             <span class="bar-stat-label">VALOR TOTAL</span>
             <span class="bar-stat-value" id="barTotalNumber">—</span>
           </div>
-          <div class="bar-stat-block">
+          <div class="bar-stat-block result">
             <span class="bar-stat-label">RESULTADO</span>
             <span class="bar-result-badge" id="barResultBadge">—</span>
           </div>
@@ -3911,6 +3926,8 @@
        Activo por defecto; la preferencia se guarda en este navegador.
        ========================================================= */
     const EYE_ON  = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const ICON_SUN  = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+    const ICON_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
     const EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 
     function applyPrivacy() {
@@ -3942,7 +3959,7 @@
 
     function toggleTheme() {
       const isLight = document.body.classList.toggle('light');
-      document.getElementById('btnTheme').textContent = isLight ? '☀️' : '🌙';
+      document.getElementById('btnTheme').innerHTML = isLight ? ICON_SUN : ICON_MOON;
       localStorage.setItem('cartera_theme', isLight ? 'light' : 'dark');
       updateLogo(isLight);
     }
@@ -3951,7 +3968,7 @@
       const saved = localStorage.getItem('cartera_theme');
       if (saved === 'light') {
         document.body.classList.add('light');
-        document.getElementById('btnTheme').textContent = '☀️';
+        document.getElementById('btnTheme').innerHTML = ICON_SUN;
         updateLogo(true);
       } else {
         updateLogo(false);
